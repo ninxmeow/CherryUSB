@@ -84,15 +84,16 @@ enum usbh_event_type {
 
 #define USBH_GET_URB_INTERVAL(interval, speed) (speed < USB_SPEED_HIGH ? (interval * 1000) : ((1 << (interval - 1)) * 125))
 
-#define USBH_EP_INIT(ep, ep_desc)                                            \
+#define USBH_EP_INIT(ep, endpoint)                                           \
     do {                                                                     \
-        ep = ep_desc;                                                        \
+        (ep) = (endpoint);                                                   \
+        usb_dlist_init(&(ep)->urb_list);                                     \
         USB_LOG_INFO("Ep=%02x Attr=%02u Mps=%d Interval=%02u Mult=%02u\r\n", \
-                     ep_desc->bEndpointAddress,                              \
-                     ep_desc->bmAttributes,                                  \
-                     USB_GET_MAXPACKETSIZE(ep_desc->wMaxPacketSize),         \
-                     ep_desc->bInterval,                                     \
-                     USB_GET_MULT(ep_desc->wMaxPacketSize));                 \
+                     (ep)->ep_desc.bEndpointAddress,                         \
+                     (ep)->ep_desc.bmAttributes,                             \
+                     USB_GET_MAXPACKETSIZE((ep)->ep_desc.wMaxPacketSize),    \
+                     (ep)->ep_desc.bInterval,                                \
+                     USB_GET_MULT((ep)->ep_desc.wMaxPacketSize));            \
     } while (0)
 
 typedef void (*usbh_event_handler_t)(uint8_t busid, uint8_t hub_index, uint8_t hub_port, uint8_t intf, uint8_t event);
@@ -117,6 +118,7 @@ struct usbh_class_driver {
 
 struct usbh_endpoint {
     struct usb_endpoint_descriptor ep_desc;
+    usb_dlist_t urb_list;
 };
 
 struct usbh_interface_altsetting {
@@ -155,7 +157,7 @@ struct usbh_hubport {
     struct usbh_hub *parent;
     struct usbh_hub *self; /* if this hubport is a hub */
     struct usbh_bus *bus;
-    struct usb_endpoint_descriptor ep0;
+    struct usbh_endpoint ep0;
     struct usbh_urb ep0_urb;
     usb_osal_mutex_t mutex;
 };
@@ -175,7 +177,7 @@ struct usbh_hub {
     struct usbh_hubport child[CONFIG_USBHOST_MAX_EHPORTS];
     struct usbh_hubport *parent;
     struct usbh_bus *bus;
-    struct usb_endpoint_descriptor *intin;
+    struct usbh_endpoint *intin;
     struct usbh_urb intin_urb;
     uint8_t *int_buffer;
 };
@@ -234,7 +236,7 @@ static inline void usbh_control_urb_fill(struct usbh_urb *urb,
 
 static inline void usbh_bulk_urb_fill(struct usbh_urb *urb,
                                       struct usbh_hubport *hport,
-                                      struct usb_endpoint_descriptor *ep,
+                                      struct usbh_endpoint *ep,
                                       uint8_t *transfer_buffer,
                                       uint32_t transfer_buffer_length,
                                       uint32_t timeout,
@@ -253,7 +255,7 @@ static inline void usbh_bulk_urb_fill(struct usbh_urb *urb,
 
 static inline void usbh_int_urb_fill(struct usbh_urb *urb,
                                      struct usbh_hubport *hport,
-                                     struct usb_endpoint_descriptor *ep,
+                                     struct usbh_endpoint *ep,
                                      uint8_t *transfer_buffer,
                                      uint32_t transfer_buffer_length,
                                      uint32_t timeout,
@@ -268,7 +270,7 @@ static inline void usbh_int_urb_fill(struct usbh_urb *urb,
     urb->timeout = timeout;
     urb->complete = complete;
     urb->arg = arg;
-    urb->interval = USBH_GET_URB_INTERVAL(ep->bInterval, hport->speed);
+    urb->interval = USBH_GET_URB_INTERVAL(ep->ep_desc.bInterval, hport->speed);
 }
 
 extern struct usbh_bus g_usbhost_bus[];
