@@ -5,6 +5,9 @@
  */
 #include "usbh_core.h"
 #include "usb_desc_check.h"
+#ifdef CONFIG_USBHOST_LIBUSB
+#include "libusb.h"
+#endif
 
 #undef USB_DBG_TAG
 #define USB_DBG_TAG "usbh_core"
@@ -41,6 +44,18 @@ static void dummy_event_handler(uint8_t busid, uint8_t hub_index, uint8_t hub_po
     (void)intf;
     (void)event;
 }
+
+#ifdef CONFIG_USBHOST_LIBUSB
+static usbh_event_handler_t g_usbh_event_handler[CONFIG_USBHOST_MAX_BUS];
+
+static void usbh_libusb_event_dispatch(uint8_t busid, uint8_t hub_index, uint8_t hub_port, uint8_t intf, uint8_t event)
+{
+    if (event == USBH_EVENT_DEVICE_CONFIGURED || event == USBH_EVENT_DEVICE_DISCONNECTED) {
+        usbh_libusb_event_handler(busid, hub_index, hub_port, intf, event);
+    }
+    g_usbh_event_handler[busid](busid, hub_index, hub_port, intf, event);
+}
+#endif
 
 static int usbh_allocate_devaddr(struct usbh_devaddr_map *devgen)
 {
@@ -459,6 +474,7 @@ int usbh_enumerate(struct usbh_hubport *hport)
     USB_LOG_INFO("The device has %d bNumConfigurations\r\n", ((struct usb_device_descriptor *)ep0_request_buffer[hport->bus->busid])->bNumConfigurations);
 
     config_index = usbh_get_hport_active_config_index(hport);
+    hport->config_index = config_index;
     USB_LOG_DBG("The device selects config %d\r\n", config_index);
 
     /* Read the first 9 bytes of the config descriptor */
@@ -682,18 +698,33 @@ static void usbh_bus_init(struct usbh_bus *bus, uint8_t busid, uintptr_t reg_bas
 int usbh_initialize(uint8_t busid, uintptr_t reg_base, usbh_event_handler_t event_handler)
 {
     struct usbh_bus *bus;
+    int ret;
 
     USB_ASSERT_MSG(busid < CONFIG_USBHOST_MAX_BUS, "bus overflow\r\n");
+
+#ifdef CONFIG_USBHOST_LIBUSB
+    if (usb_slist_isempty(&g_bus_head)) {
+        ret = libusb_init(NULL);
+        if (ret < 0) {
+            return ret == LIBUSB_ERROR_BUSY ? -USB_ERR_BUSY : -USB_ERR_NOMEM;
+        }
+    }
+#endif
 
     bus = &g_usbhost_bus[busid];
 
     usbh_bus_init(bus, busid, reg_base);
 
+#ifdef CONFIG_USBHOST_LIBUSB
+    g_usbh_event_handler[busid] = event_handler && event_handler != usbh_libusb_event_handler ? event_handler : dummy_event_handler;
+    bus->event_handler = usbh_libusb_event_dispatch;
+#else
     if (event_handler) {
         bus->event_handler = event_handler;
     } else {
         bus->event_handler = dummy_event_handler;
     }
+#endif
 
 #ifdef __ARMCC_VERSION /* ARM C Compiler */
     extern const int usbh_class_info$$Base;
@@ -709,13 +740,22 @@ int usbh_initialize(uint8_t busid, uintptr_t reg_base, usbh_event_handler_t even
     usbh_class_info_table_begin = (struct usbh_class_info *)__section_begin(".usbh_class_info");
     usbh_class_info_table_end = (struct usbh_class_info *)__section_end(".usbh_class_info");
 #endif
-    usbh_hub_initialize(bus);
-    return 0;
+    ret = usbh_hub_initialize(bus);
+    if (ret < 0) {
+        usb_slist_remove(&g_bus_head, &bus->list);
+#ifdef CONFIG_USBHOST_LIBUSB
+        if (usb_slist_isempty(&g_bus_head)) {
+            libusb_exit(NULL);
+        }
+#endif
+    }
+    return ret;
 }
 
 int usbh_deinitialize(uint8_t busid)
 {
     struct usbh_bus *bus;
+    int ret;
 
     USB_ASSERT_MSG(busid < CONFIG_USBHOST_MAX_BUS, "bus overflow\r\n");
 
@@ -724,11 +764,55 @@ int usbh_deinitialize(uint8_t busid)
     USB_ASSERT_MSG(bus->hc_driver != NULL, "usb hc driver is not registered");
 #endif
 
-    usbh_hub_deinitialize(bus);
+    ret = usbh_hub_deinitialize(bus);
+    if (ret < 0) {
+        return ret;
+    }
 
     usb_slist_remove(&g_bus_head, &bus->list);
 
+#ifdef CONFIG_USBHOST_LIBUSB
+    if (usb_slist_isempty(&g_bus_head)) {
+        libusb_exit(NULL);
+    }
+#endif
+
     return 0;
+}
+
+static void usbh_reset_data_toggle(struct usbh_hubport *hport, const struct usb_setup_packet *setup)
+{
+    uint8_t first_intf = 0;
+    uint8_t intf_count = hport->config.config_desc.bNumInterfaces;
+    bool clear_halt = false;
+
+    if (setup->bmRequestType == (USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_ENDPOINT) &&
+        setup->bRequest == USB_REQUEST_CLEAR_FEATURE && setup->wValue == USB_FEATURE_ENDPOINT_HALT) {
+        clear_halt = true;
+    } else if (setup->bmRequestType == (USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_INTERFACE) &&
+               setup->bRequest == USB_REQUEST_SET_INTERFACE && setup->wIndex < intf_count) {
+        first_intf = (uint8_t)setup->wIndex;
+        intf_count = first_intf + 1;
+    } else if (setup->bmRequestType != (USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_DEVICE) ||
+               setup->bRequest != USB_REQUEST_SET_CONFIGURATION) {
+        return;
+    }
+
+    for (uint8_t i = first_intf; i < intf_count; i++) {
+        struct usbh_interface *intf = &hport->config.intf[i];
+
+        for (uint8_t j = 0; j < CONFIG_USBHOST_MAX_INTF_ALTSETTINGS; j++) {
+            struct usbh_interface_altsetting *altsetting = &intf->altsetting[j];
+
+            for (uint8_t k = 0; k < altsetting->intf_desc.bNumEndpoints; k++) {
+                struct usbh_endpoint *ep = &altsetting->ep[k];
+
+                if (!clear_halt || ep->ep_desc.bEndpointAddress == setup->wIndex) {
+                    ep->data_toggle = 0;
+                }
+            }
+        }
+    }
 }
 
 int usbh_control_transfer(struct usbh_hubport *hport, struct usb_setup_packet *setup, uint8_t *buffer)
@@ -761,6 +845,7 @@ resubmit:
             ret = -USB_ERR_IO;
         } else {
             ret -= (int)sizeof(struct usb_setup_packet);
+            usbh_reset_data_toggle(hport, hport->setup);
         }
     }
 
@@ -820,6 +905,58 @@ int usbh_set_interface(struct usbh_hubport *hport, uint8_t intf, uint8_t altsett
     setup.bRequest = USB_REQUEST_SET_INTERFACE;
     setup.wValue = altsetting;
     setup.wIndex = intf;
+    setup.wLength = 0;
+
+    return usbh_control_transfer(hport, &setup, NULL);
+}
+
+int usbh_endpoint_set_halt(struct usbh_hubport *hport, uint8_t ep_addr)
+{
+    struct usb_setup_packet setup;
+
+    setup.bmRequestType = USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_ENDPOINT;
+    setup.bRequest = USB_REQUEST_SET_FEATURE;
+    setup.wValue = USB_FEATURE_ENDPOINT_HALT;
+    setup.wIndex = ep_addr;
+    setup.wLength = 0;
+
+    return usbh_control_transfer(hport, &setup, NULL);
+}
+
+int usbh_endpoint_clear_halt(struct usbh_hubport *hport, uint8_t ep_addr)
+{
+    struct usb_setup_packet setup;
+
+    setup.bmRequestType = USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_ENDPOINT;
+    setup.bRequest = USB_REQUEST_CLEAR_FEATURE;
+    setup.wValue = USB_FEATURE_ENDPOINT_HALT;
+    setup.wIndex = ep_addr;
+    setup.wLength = 0;
+
+    return usbh_control_transfer(hport, &setup, NULL);
+}
+
+int usbh_device_set_feature(struct usbh_hubport *hport, uint16_t feature)
+{
+    struct usb_setup_packet setup;
+
+    setup.bmRequestType = USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_DEVICE;
+    setup.bRequest = USB_REQUEST_SET_FEATURE;
+    setup.wValue = feature;
+    setup.wIndex = 0;
+    setup.wLength = 0;
+
+    return usbh_control_transfer(hport, &setup, NULL);
+}
+
+int usbh_device_clear_feature(struct usbh_hubport *hport, uint16_t feature)
+{
+    struct usb_setup_packet setup;
+
+    setup.bmRequestType = USB_REQUEST_DIR_OUT | USB_REQUEST_STANDARD | USB_REQUEST_RECIPIENT_DEVICE;
+    setup.bRequest = USB_REQUEST_CLEAR_FEATURE;
+    setup.wValue = feature;
+    setup.wIndex = 0;
     setup.wLength = 0;
 
     return usbh_control_transfer(hport, &setup, NULL);

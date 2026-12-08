@@ -173,14 +173,6 @@
 #define CONFIG_USBHOST_PSC_STACKSIZE 2048
 #endif
 
-/* Host application thread configuration */
-#ifndef CONFIG_USBHOST_NET_THREAD_PRIO
-#define CONFIG_USBHOST_NET_THREAD_PRIO 20
-#endif
-#ifndef CONFIG_USBHOST_NET_THREAD_STACKSIZE
-#define CONFIG_USBHOST_NET_THREAD_STACKSIZE 2048
-#endif
-
 //#define CONFIG_USBHOST_GET_STRING_DESC
 
 // #define CONFIG_USBHOST_MSOS_ENABLE
@@ -203,6 +195,14 @@
 
 #ifndef CONFIG_USBHOST_SERIAL_RX_SIZE
 #define CONFIG_USBHOST_SERIAL_RX_SIZE 2048
+#endif
+
+/* Host application thread configuration */
+#ifndef CONFIG_USBHOST_NET_PRIO
+#define CONFIG_USBHOST_NET_PRIO 20
+#endif
+#ifndef CONFIG_USBHOST_NET_STACKSIZE
+#define CONFIG_USBHOST_NET_STACKSIZE 2048
 #endif
 
 /* This parameter affects usb performance, and depends on (TCP_WND)tcp eceive windows size,
@@ -260,6 +260,14 @@
 #define CONFIG_USBHOST_BLUETOOTH_RX_SIZE 2048
 #endif
 
+#ifndef CONFIG_USBHOST_LIBUSB_STACKSIZE
+#define CONFIG_USBHOST_LIBUSB_STACKSIZE 2048
+#endif
+
+#ifndef CONFIG_USBHOST_LIBUSB_PRIO
+#define CONFIG_USBHOST_LIBUSB_PRIO 10
+#endif
+
 /* ================ USB Device Port Configuration ================*/
 
 #ifndef CONFIG_USBDEV_MAX_BUS
@@ -275,7 +283,7 @@
 /* enable dwc2 buffer dma mode for device
  * in xxx32 chips, only pb14/pb15 can support dma mode, pa11/pa12 is not supported(only a few supports, but we ignore them)
 */
-// #define CONFIG_USB_DWC2_DMA_ENABLE
+// #define CONFIG_USB_DWC2_DEV_DMA_ENABLE
 
 /* ---------------- MUSB Configuration ---------------- */
 #define CONFIG_USB_MUSB_EP_NUM 8

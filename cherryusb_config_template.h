@@ -150,18 +150,40 @@
 
 /* ================ USB HOST Stack Configuration ================== */
 
-#define CONFIG_USBHOST_MAX_RHPORTS          1
-#define CONFIG_USBHOST_MAX_EXTHUBS          1
-#define CONFIG_USBHOST_MAX_EHPORTS          4
-#define CONFIG_USBHOST_MAX_INTERFACES       8
+#ifndef CONFIG_USBHOST_MAX_RHPORTS
+#define CONFIG_USBHOST_MAX_RHPORTS 1
+#endif
+#ifndef CONFIG_USBHOST_MAX_EXTHUBS
+#define CONFIG_USBHOST_MAX_EXTHUBS 1
+#endif
+#ifndef CONFIG_USBHOST_MAX_EHPORTS
+#define CONFIG_USBHOST_MAX_EHPORTS 4
+#endif
+#ifndef CONFIG_USBHOST_MAX_INTERFACES
+#define CONFIG_USBHOST_MAX_INTERFACES 8
+#endif
+#ifndef CONFIG_USBHOST_MAX_INTF_ALTSETTINGS
 #define CONFIG_USBHOST_MAX_INTF_ALTSETTINGS 2
-#define CONFIG_USBHOST_MAX_ENDPOINTS        4
+#endif
+#ifndef CONFIG_USBHOST_MAX_ENDPOINTS
+#define CONFIG_USBHOST_MAX_ENDPOINTS 4
+#endif
 
-#define CONFIG_USBHOST_MAX_SERIAL_CLASS  4
-#define CONFIG_USBHOST_MAX_HID_CLASS     4
-#define CONFIG_USBHOST_MAX_MSC_CLASS     2
-#define CONFIG_USBHOST_MAX_AUDIO_CLASS   1
-#define CONFIG_USBHOST_MAX_VIDEO_CLASS   1
+#ifndef CONFIG_USBHOST_MAX_SERIAL_CLASS
+#define CONFIG_USBHOST_MAX_SERIAL_CLASS 4
+#endif
+#ifndef CONFIG_USBHOST_MAX_HID_CLASS
+#define CONFIG_USBHOST_MAX_HID_CLASS 4
+#endif
+#ifndef CONFIG_USBHOST_MAX_MSC_CLASS
+#define CONFIG_USBHOST_MAX_MSC_CLASS 2
+#endif
+#ifndef CONFIG_USBHOST_MAX_AUDIO_CLASS
+#define CONFIG_USBHOST_MAX_AUDIO_CLASS 1
+#endif
+#ifndef CONFIG_USBHOST_MAX_VIDEO_CLASS
+#define CONFIG_USBHOST_MAX_VIDEO_CLASS 1
+#endif
 //#define CONFIG_USBHOST_MAX_XBOX_CLASS    2
 
 #define CONFIG_USBHOST_DEV_NAMELEN 16
@@ -199,11 +221,11 @@
 #endif
 
 /* Host net thread configuration */
-#ifndef CONFIG_USBHOST_NET_THREAD_PRIO
-#define CONFIG_USBHOST_NET_THREAD_PRIO 20
+#ifndef CONFIG_USBHOST_NET_PRIO
+#define CONFIG_USBHOST_NET_PRIO 20
 #endif
-#ifndef CONFIG_USBHOST_NET_THREAD_STACKSIZE
-#define CONFIG_USBHOST_NET_THREAD_STACKSIZE 2048
+#ifndef CONFIG_USBHOST_NET_STACKSIZE
+#define CONFIG_USBHOST_NET_STACKSIZE 2048
 #endif
 
 /* This parameter affects usb performance, and depends on (TCP_WND)tcp eceive windows size,
@@ -261,6 +283,14 @@
 #define CONFIG_USBHOST_BLUETOOTH_RX_SIZE 2048
 #endif
 
+#ifndef CONFIG_USBHOST_LIBUSB_STACKSIZE
+#define CONFIG_USBHOST_LIBUSB_STACKSIZE 2048
+#endif
+
+#ifndef CONFIG_USBHOST_LIBUSB_PRIO
+#define CONFIG_USBHOST_LIBUSB_PRIO 10
+#endif
+
 /* ================ USB Device Port Configuration ================*/
 
 #ifndef CONFIG_USBDEV_MAX_BUS
@@ -276,7 +306,7 @@
 /* enable dwc2 buffer dma mode for device
  * in xxx32 chips, only pb14/pb15 can support dma mode, pa11/pa12 is not supported(only a few supports, but we ignore them)
 */
-// #define CONFIG_USB_DWC2_DMA_ENABLE
+// #define CONFIG_USB_DWC2_DEV_DMA_ENABLE
 
 /* enable dwc2 device descriptor dma mode */
 // #define CONFIG_USB_DWC2_DEV_DESC_DMA_ENABLE
@@ -306,9 +336,8 @@
 
 /* ---------------- OHCI Configuration ---------------- */
 #define CONFIG_USB_OHCI_HCOR_OFFSET (0x0)
-#define CONFIG_USB_OHCI_ED_NUM 10
-#define CONFIG_USB_OHCI_TD_NUM 3
-// #define CONFIG_USB_OHCI_DESC_DCACHE_ENABLE
+#define CONFIG_USB_OHCI_ED_NUM      10
+#define CONFIG_USB_OHCI_TD_NUM      3
 
 /* ---------------- XHCI Configuration ---------------- */
 #define CONFIG_USB_XHCI_HCCR_OFFSET (0x0)
