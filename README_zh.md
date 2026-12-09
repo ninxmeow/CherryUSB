@@ -126,9 +126,9 @@ CherryUSB Host 协议栈当前实现以下功能：
 - 支持 Vendor network 类(RTL8152、AX88772)
 - 支持 USB modeswitch
 - 支持 Android Open Accessory
-- 支持 LIBUSB API
-- 支持 VHCI for USBIP
-- 支持 USBWIFI with mac80211 for rtw88/rtw89/mediatek, fullmac for aic8800/bl616
+- 支持 libusb API
+- 支持作为 USBIP Client(通过 VHCI), 支持作为 USBIP Server
+- 支持 USB WIFI 驱动 for rtw88/rtw89/mt76 with softmac stack, aic8800/bl616 with fullmac stack
 - 支持多主机 USBIP（IP 可以不一样）
 
 同时，CherryUSB Host 协议栈还提供了 lsusb 的功能，借助 shell 插件可以查看所有挂载设备的信息，包括外部 hub 上的设备的信息。

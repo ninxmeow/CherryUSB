@@ -235,12 +235,14 @@ v1.7.0
 - Port: Changed low-level APIs from weak definitions to external declarations so missing implementations are caught at link time.
 - Port: **Extended DWC2 and EHCI endpoint interval scheduling up to 1024 ms. DWC2 now schedules using SOF interrupts. Earlier releases were limited to intervals of 1 ms or less.**
 - Port: **DWC2 split transfers skip microframe Y6. See USB 2.0 section 11.18.4, item 1.**
+- Port: **Added VHCI support.**
 - Platform: **Added ZMK support.**
 - Platform: **Added support for multiple host MSC devices on Zephyr.**
 - Platform: Fixed compatibility with older ESP-IDF FatFs versions.
 - Platform: Fixed compatibility with older RT-Thread drivers.
 - Platform: **Added ADB shell and sync support for RT-Thread.**
 - Platform: **Added libusb support.**
+- Platform: **Added usbipd support.**
 - **Updated demos to configure full-speed, high-speed, and other-speed support in place of ``CONFIG_USB_HS``.**
 - **Video frame descriptor macros now take one frame interval.**
 - Added the ``AUDIO_FEEDBACK_TO_BUF_HS_INTERVAL`` and ``AUDIO_FEEDBACK_TO_BUF_FS_INTERVAL`` macros.

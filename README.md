@@ -126,9 +126,9 @@ CherryUSB Host Stack has the following functions:
 - Support Vendor network Class(RTL8152、AX88772)
 - Support USB modeswitch
 - Support Android Open Accessory
-- Support LIBUSB API
-- Support VHCI for USBIP
-- Support USBWIFI with mac80211 for rtw88/rtw89/mediatek, fullmac for aic8800/bl616
+- Support libusb API
+- Support working as USBIP Client(through VHCI), also support working as USBIP Server
+- Support USB WIFI Driver for rtw88/rtw89/mt76 with softmac stack, aic8800/bl616 with fullmac stack
 - Support multi host USB IP (IP can be different)
 
 The CherryUSB Host stack also provides the lsusb function, which allows you to view information about all mounted devices, including those on external hubs, with the help of a shell plugin.

@@ -122,6 +122,8 @@ Considering USB performance requirements to reach theoretical USB hardware bandw
    demo/usbd_vendor
    demo/usbh_vendor
    demo/usbh_libusb
+   demo/usbip_client
+   demo/usbip_server
 
 .. toctree::
    :maxdepth: 1
