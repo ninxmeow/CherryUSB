@@ -234,7 +234,7 @@ v1.7.0
 - Port: **Fixed ``usbd_ep_close()`` for OUT endpoints by asserting global NAK before disabling the endpoint.**
 - Port: **Added SiFli-specific MUSB pipe allocation and fixed incorrect EP0 interrupt disabling and FIFO flushing in ``usbh_kill_urb()``.**
 - Port: Changed low-level APIs from weak definitions to external declarations so missing implementations are caught at link time.
-- Port: **Extended DWC2 and EHCI endpoint interval scheduling up to 1024 ms. DWC2 now schedules using SOF interrupts. Earlier releases were limited to intervals of 1 ms or less.**
+- Port: **Extended DWC2 and EHCI endpoint interval with hardware scheduling. Earlier releases were limited to intervals of 1 ms or less, and do not need external timers.**
 - Port: **DWC2 split transfers skip microframe Y6. See USB 2.0 section 11.18.4, item 1.**
 - Port: **Added VHCI support.**
 - Platform: **Added ZMK support.**
