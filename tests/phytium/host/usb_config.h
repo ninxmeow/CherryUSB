@@ -295,7 +295,9 @@
 
 /* ================ USB Device Port Configuration ================*/
 
-#ifndef CONFIG_USBDEV_MAX_BUS
+#ifdef CONFIG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM
+#define CONFIG_USBDEV_MAX_BUS 3
+#else
 #define CONFIG_USBDEV_MAX_BUS 1
 #endif
 
@@ -319,8 +321,10 @@
 // #define CONFIG_USB_MUSB_SUNXI
 
 /* ================ USB Host Port Configuration ==================*/
-#ifndef CONFIG_USBHOST_MAX_BUS
-#define CONFIG_USBHOST_MAX_BUS 1
+#ifdef CONFIG_CHERRYUSB_HOST_CDNS2_PHYTIUM
+#define CONFIG_USBHOST_MAX_BUS 3
+#else
+#define CONFIG_USBHOST_MAX_BUS 2
 #endif
 
 /* ---------------- EHCI Configuration ---------------- */

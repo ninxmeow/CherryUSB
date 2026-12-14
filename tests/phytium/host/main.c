@@ -264,17 +264,26 @@ static int usbh_stream_init(void)
 
 static int cmd_usbh(int argc, char **argv)
 {
-    static uintptr_t active_base;
+    static bool active[CONFIG_USBHOST_MAX_BUS];
     uint8_t id = 0;
     uintptr_t base;
     int ret;
 
-    if ((argc == 2 || argc == 3) && !strcmp(argv[1], "start")) {
-        if (argc == 3) {
-            if (argv[2][0] < '0' || argv[2][0] > '9' || argv[2][1]) {
-                goto usage;
-            }
-            id = argv[2][0] - '0';
+    if (argc == 3) {
+        if (argv[2][0] < '0' || argv[2][0] > '9' || argv[2][1]) {
+            goto usage;
+        }
+        id = argv[2][0] - '0';
+        if (id >= CONFIG_USBHOST_MAX_BUS) {
+            goto usage;
+        }
+    } else if (argc != 2) {
+        goto usage;
+    }
+
+    if (!strcmp(argv[1], "start")) {
+        if (active[id]) {
+            return 0;
         }
 #ifdef CONFIG_CHERRYUSB_HOST_CDNS2_PHYTIUM
         base = usb_get_cdns2_regbase(id);
@@ -284,37 +293,24 @@ static int cmd_usbh(int argc, char **argv)
         if (!base) {
             goto usage;
         }
-        if (active_base) {
-            if (active_base == base) {
-                return 0;
-            }
-            printf("Run usbh stop before switching controllers\r\n");
-            return -USB_ERR_BUSY;
-        }
-
-        /* One logical bus, selectable physical controller. */
-        ret = usbh_initialize(0, base, NULL);
+        ret = usbh_initialize(id, base, NULL);
         if (ret == 0) {
-            active_base = base;
+            active[id] = true;
         }
         return ret;
-    } else if (argc == 2 && !strcmp(argv[1], "stop")) {
-        if (!active_base) {
+    } else if (!strcmp(argv[1], "stop")) {
+        if (!active[id]) {
             return 0;
         }
-        ret = usbh_deinitialize(0);
+        ret = usbh_deinitialize(id);
         if (ret == 0) {
-            active_base = 0;
+            active[id] = false;
         }
         return ret;
     }
 
 usage:
-#ifdef CONFIG_CHERRYUSB_HOST_CDNS2_PHYTIUM
-    printf("Usage: usbh start [0|1|2] | usbh stop\r\n");
-#else
-    printf("Usage: usbh start [0|1] | usbh stop\r\n");
-#endif
+    printf("Usage: usbh start|stop [0|1]\r\n");
     return -USB_ERR_INVAL;
 }
 

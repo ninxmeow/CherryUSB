@@ -3,7 +3,14 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "usb_config.h"
+#ifdef CONFIG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM
+#include "usbd_core.h"
+#include "faarch.h"
+#endif
+#if defined(CONFIG_CHERRYUSB_HOST_CDNS2_PHYTIUM) || !defined(CONFIG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM)
 #include "usb_hc_cdns2.h"
+#endif
 #include "fparameters.h"
 #include "fcache.h"
 #include "fcpu_info.h"
@@ -11,7 +18,7 @@
 
 #define PHYTIUM_CDNS2_IRQ_PRIO 13U
 
-#if PHYTIUM_CDNS2_IRQ_PRIO < CONFIG_FREERTOS_MAX_API_CALL_INTERRUPT_PRIORITIES
+#if defined(CONFIG_FREERTOS_MAX_API_CALL_INTERRUPT_PRIORITIES) && PHYTIUM_CDNS2_IRQ_PRIO < CONFIG_FREERTOS_MAX_API_CALL_INTERRUPT_PRIORITIES
 #error "CDNS2 IRQ priority must allow FreeRTOS FromISR calls"
 #endif
 
@@ -36,16 +43,65 @@ uintptr_t usb_get_cdns2_regbase(uint8_t id)
     return phytium_cdns2_ports[id].base;
 }
 
-static uint32_t phytium_cdns2_irq(struct usbh_bus *bus)
+static uint32_t phytium_cdns2_irq(uintptr_t base)
 {
     for (unsigned int i = 0; i < ARRAY_SIZE(phytium_cdns2_ports); i++) {
-        if (bus->hcd.reg_base == phytium_cdns2_ports[i].base) {
+        if (base == phytium_cdns2_ports[i].base) {
             return phytium_cdns2_ports[i].irq;
         }
     }
     return 0;
 }
 
+#ifdef CONFIG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM
+static void phytium_cdns2_device_irq_handler(s32 vector, void *param)
+{
+    struct usbd_bus *bus = param;
+
+    (void)vector;
+    USBD_IRQHandler(bus->busid);
+}
+
+void usb_dc_low_level_init(uint8_t busid)
+{
+    uint32_t irq = phytium_cdns2_irq(g_usbdev_bus[busid].reg_base);
+    uint32_t cpu;
+
+    if (!irq) {
+        return;
+    }
+
+    InterruptMask(irq);
+    GetCpuId(&cpu);
+    InterruptSetTargetCpus(irq, cpu);
+    InterruptSetPriority(irq, PHYTIUM_CDNS2_IRQ_PRIO);
+    InterruptInstall(irq, phytium_cdns2_device_irq_handler, &g_usbdev_bus[busid], "cdns2 device");
+    InterruptUmask(irq);
+}
+
+void usb_dc_low_level_deinit(uint8_t busid)
+{
+    uint32_t irq = phytium_cdns2_irq(g_usbdev_bus[busid].reg_base);
+
+    if (irq) {
+        InterruptMask(irq);
+    }
+}
+
+#ifdef CONFIG_USE_BAREMETAL
+size_t usb_osal_enter_critical_section(void)
+{
+    return FArchIrqLock();
+}
+
+void usb_osal_leave_critical_section(size_t flags)
+{
+    FArchIrqUnLock(flags);
+}
+#endif
+#endif
+
+#if defined(CONFIG_CHERRYUSB_HOST_CDNS2_PHYTIUM) || !defined(CONFIG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM)
 static void phytium_cdns2_irq_handler(s32 vector, void *param)
 {
     struct usbh_bus *bus = param;
@@ -56,7 +112,7 @@ static void phytium_cdns2_irq_handler(s32 vector, void *param)
 
 void usb_hc_low_level_init(struct usbh_bus *bus)
 {
-    uint32_t irq = phytium_cdns2_irq(bus);
+    uint32_t irq = phytium_cdns2_irq(bus->hcd.reg_base);
     uint32_t cpu;
 
     if (!irq) {
@@ -73,12 +129,13 @@ void usb_hc_low_level_init(struct usbh_bus *bus)
 
 void usb_hc_low_level_deinit(struct usbh_bus *bus)
 {
-    uint32_t irq = phytium_cdns2_irq(bus);
+    uint32_t irq = phytium_cdns2_irq(bus->hcd.reg_base);
 
     if (irq) {
         InterruptMask(irq);
     }
 }
+#endif
 
 #ifdef CONFIG_USB_DCACHE_ENABLE
 void usb_dcache_clean(uintptr_t addr, size_t size)

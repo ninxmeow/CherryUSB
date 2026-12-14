@@ -82,6 +82,8 @@ if CHERRYUSB
                 bool "ch32_usbss"
             config CHERRYUSB_DEVICE_PUSB2
                 bool "pusb2"
+            config CHERRYUSB_DEVICE_CDNS2_PHYTIUM
+                bool "cdns2_phytium"
             config CHERRYUSB_DEVICE_CDNS2_CUSTOM
                 bool "cdns2_custom"
             config CHERRYUSB_DEVICE_CDNS3_CUSTOM

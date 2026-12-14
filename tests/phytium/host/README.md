@@ -14,19 +14,19 @@ bootelf 0xf0000000
 
 工程的 `Kconfig` 引入了 `../../../Kconfig`，可通过 `make menuconfig` 中的 `CherryUSB Configuration` 配置本地协议栈。
 
-工程通过 `../../../cherryusb.mk` 编译本仓库的 Host、Hub、FreeRTOS OSAL 和 xHCI 驱动。仅在预处理链接脚本时定义 `CONFIG_USE_CHERRY_USB`，用于保留类驱动表。
+工程通过 `../../../cherryusb.mk` 编译本仓库的 Host、Hub、FreeRTOS OSAL 和所选的 xHCI 或 CDNS2 驱动。仅在预处理链接脚本时定义 `CONFIG_USE_CHERRY_USB`，用于保留类驱动表。
 
 在 UART1 的 Letter Shell 中依次执行以下命令。
 
 ```text
 usbh start 0
+usbh start 1
 lsusb -V
 lsusb -t
-usbh stop
-usbh start 1
-usbh stop
+usbh stop 0
+usbh stop 1
 ```
 
-`usbh start` 默认选择控制器 0。当前只配置了一条逻辑总线，切换控制器前请先执行 `usbh stop`。Hub 线程初始化 xHCI 时会打印寄存器基址、控制器能力和环地址。插拔设备时查看串口中的 `connected` 和 `disconnected` 日志。
+`usbh start [id]` 和 `usbh stop [id]` 分别启动和停止指定控制器。控制器 ID 与总线 ID 一一对应，省略 ID 时默认操作总线 0。各总线可以同时运行，重复启动同一 ID 不会重新初始化。
 
-当前驱动支持 Control、Bulk、Interrupt 和 ISO 传输。同一端点可以排队多个 URB。普通完成后保留 `hcpriv`，停止使用时调用 `usbh_kill_urb()` 释放。
+xHCI 支持 ID 0 和 1。使用 CDNS2 时，将上面的配置名换为 `pe2204_aarch32_demo_cdns2_hardfp`，可分别启动 ID 0、1、2。插拔设备时查看串口中的 `connected` 和 `disconnected` 日志。

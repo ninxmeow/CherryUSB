@@ -83,6 +83,8 @@ if PKG_USING_CHERRYUSB
                 bool "ch32_usbss"
             config PKG_CHERRYUSB_DEVICE_PUSB2
                 bool "pusb2"
+            config PKG_CHERRYUSB_DEVICE_CDNS2_PHYTIUM
+                bool "cdns2_phytium"
             config PKG_CHERRYUSB_DEVICE_CDNS2_CUSTOM
                 bool "cdns2_custom"
             config PKG_CHERRYUSB_DEVICE_CDNS3_CUSTOM
