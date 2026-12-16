@@ -92,7 +92,8 @@ if GetDepend(['PKG_CHERRYUSB_DEVICE']):
         src += Glob('port/kinetis/usb_dc_kinetis.c')
         src += Glob('port/kinetis/usb_glue_mcx.c')
     if GetDepend(['PKG_CHERRYUSB_DEVICE_BL']):
-        src += Glob('port/bouffalolab/usb_dc_bl.c')
+        src += Glob('port/bouffalolab/usb_dc_bouffalo.c')
+        src += Glob('port/bouffalolab/usb_glue_bouffalo.c')
     if GetDepend(['PKG_CHERRYUSB_DEVICE_HPM']):
         path += [cwd + '/port/hpmicro']
         src += Glob('port/hpmicro/usb_dc_hpm.c')
@@ -218,7 +219,6 @@ if GetDepend(['PKG_CHERRYUSB_DEVICE']):
 if GetDepend(['PKG_CHERRYUSB_HOST']):
     src += Glob('core/usbh_core.c')
     src += Glob('class/hub/usbh_hub.c')
-    src += Glob('osal/usb_osal_rtthread.c')
 
     if GetDepend(['PKG_CHERRYUSB_HOST_LIBUSB']):
         path += [cwd + '/platform/libusb']
@@ -228,6 +228,7 @@ if GetDepend(['PKG_CHERRYUSB_HOST']):
 
     if GetDepend(['PKG_CHERRYUSB_HOST_EHCI_BL']):
         src += Glob('port/ehci/usb_hc_ehci.c')
+        src += Glob('port/bouffalolab/usb_hc_bouffalo.c')
         src += Glob('port/bouffalolab/usb_glue_bouffalo.c')
     if GetDepend(['PKG_CHERRYUSB_HOST_EHCI_HPM']):
         path += [cwd + '/port/hpmicro']
@@ -380,6 +381,10 @@ if GetDepend(['PKG_CHERRYUSB_HOST']):
 
 src += Glob('platform/rtthread/rt_usb_msh.c')
 src += Glob('platform/rtthread/rt_usb_check.c')
+src += Glob('osal/usb_osal_rtthread.c')
+
+src  = list(dict.fromkeys(src))
+path = list(dict.fromkeys(path))
 
 group = DefineGroup('CherryUSB', src, depend = ['PKG_USING_CHERRYUSB'], LIBS = LIBS, LIBPATH=LIBPATH, CPPPATH = path, CPPDEFINES = CPPDEFINES)
 
