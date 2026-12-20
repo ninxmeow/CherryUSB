@@ -222,6 +222,7 @@ v1.7.0
 - Host: **Release class resources immediately when ``*_connect()`` fails.**
 - Host: **Updated HID report parsing to include mouse and keyboard support.**
 - Host: **Added support for multiple UVC formats.**
+- Host: **Added support for UAC2.0**
 - Port: **Added Renesas device support.**
 - Port: **Added ESP32-S31 and ESP32-H4 support.**
 - Port: **Added N32H49X and N32H7XX USBHS support.**
@@ -239,6 +240,7 @@ v1.7.0
 - Port: **DWC2 split transfers skip microframe Y6. See USB 2.0 section 11.18.4, item 1.**
 - Port: **DWC2 channel IRQ handling unified into a single function and fixed split hub port configuration issues with multi-level hubs.**
 - Port: **Added VHCI support.**
+- Port: **Added MUSB master and slave DMA mode support, get endpoint and RAM information from registers.**
 - Platform: **Added ZMK support.**
 - Platform: **Added support for multiple host MSC devices on Zephyr.**
 - Platform: Fixed compatibility with older ESP-IDF FatFs versions.

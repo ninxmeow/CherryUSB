@@ -118,7 +118,7 @@ CherryUSB Host 协议栈当前实现以下功能：
 - 支持 Human Interface Device (HID)
 - 支持 Mass Storage Class (MSC)
 - 支持 USB Video CLASS (UVC1.0、UVC1.5)
-- 支持 USB Audio CLASS (UAC1.0)
+- 支持 USB Audio CLASS (UAC1.0、UAC2.0)
 - 支持 Remote NDIS (RNDIS)
 - 支持 Device Firmware Upgrade CLASS (DFU)
 - 支持 USB Bluetooth (支持 nimble and zephyr bluetooth 协议栈，支持 **CLASS: 0xE0** 或者厂家自定义类，类似于 cdc acm 功能)
@@ -189,10 +189,10 @@ x 受以下宏影响：
 | EHCI（Intel） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>支持通过 Hub 连接低速、全速和高速设备<br>支持使用 OHCI 作为伴随控制器<br>支持向同一端点提交多个异步 URB（仅限等时传输）<br>支持 Cache 处理 |
 | xHCI（Intel） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>支持通过 Hub 连接低速、全速、高速和超高速设备<br>支持向同一端点提交多个异步 URB（仅限等时传输）<br>支持 Cache 处理 |
 | DWC2（Synopsys） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>支持通过 Hub 连接低速、全速和高速设备<br>设备端支持 Slave、Buffer DMA 和 Descriptor DMA 模式<br>主机端支持 Buffer DMA 和 Descriptor DMA 模式<br>支持向同一端点提交多个异步 URB（仅限等时传输）<br>支持设备端远程唤醒<br>支持 Cache 处理 |
-| MUSB（Mentor） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>由于硬件管道数量较少，不支持 Hub<br>不支持设备端远程唤醒<br>仅支持 FIFO 模式，不支持 DMA |
+| MUSB（Mentor） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>由于硬件管道数量较少，不支持 Hub<br>支持设备端远程唤醒<br>支持 FIFO 和 DMA 模式 |
 | FOTG210（Faraday） | 支持控制、批量、中断和等时传输<br>设备端支持 VDMA 模式<br>支持设备端远程唤醒<br>主机端使用 EHCI <br>支持 Cache 处理|
 | CHIPIDEA（Synopsys） | 支持控制、批量、中断和等时传输<br>支持设备端远程唤醒<br>主机端使用 EHCI <br>支持 Cache 处理|
-| CDNS2（Cadence） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>硬件不支持外接 hub<br>支持设备端远程唤醒<br>支持 Cache 处理 |
+| CDNS2（Cadence） | 支持控制、批量、中断和等时传输<br>支持更广的端点 `bInterval` 取值范围<br>硬件不支持外接 hub<br>支持向同一端点提交多个异步 URB（仅限等时传输）<br>支持设备端远程唤醒<br>支持 Cache 处理 |
 | CDNS3（Cadence） | 支持控制、批量、中断和等时传输<br>主机端使用 xHCI<br>支持 Cache 处理 |
 | DWC3（Synopsys） | Device in todo(因为没有硬件支持裸机开发) <br>主机端使用 xHCI |
 
